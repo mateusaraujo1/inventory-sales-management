@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"const {Client}=require\\('pg'\\); const c=new Client\\({connectionString:'postgres://postgres:postgres@localhost:51218/template1?sslmode=disable'}\\); c.connect\\(\\).then\\(\\(\\)=>c.query\\('SELECT version\\(\\)'\\)\\).then\\(r=>{console.log\\(r.rows[0]\\); return c.end\\(\\);}\\).catch\\(e=>{console.error\\('ERR', e.message\\); process.exit\\(1\\);}\\)\")",
+      "Bash(npx prisma *)"
+    ]
+  }
+}

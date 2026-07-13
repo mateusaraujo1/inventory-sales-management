@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# M-Tech Informática — Gestão de Estoque, Vendas e Serviços
 
-## Getting Started
+Sistema web para gerenciar a loja M-Tech Informática: estoque de produtos (entradas de compra com custo médio ponderado), vendas multi-item com baixa automática de estoque e cálculo de lucro, serviços de assistência técnica (com custo de materiais), clientes, categorias e um dashboard com indicadores mensais.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, Server Actions, TypeScript)
+- **Tailwind CSS 4 + shadcn/ui** (Base UI)
+- **Prisma 7 + PostgreSQL** (Neon em produção; `prisma dev` local)
+- **Auth.js v5** (login com e-mail/senha)
+- **Recharts** (gráfico de lucro mensal)
+
+## Rodando localmente
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+
+# 1. Suba o Postgres local de desenvolvimento (fica rodando em segundo plano)
+npx prisma dev -d --name mtech
+# Copie a URL "TCP" exibida (postgres://...) para DATABASE_URL no .env
+
+# 2. Configure o ambiente
+cp .env.example .env   # edite DATABASE_URL, AUTH_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+
+# 3. Crie as tabelas e o usuário admin
+npm run db:push
+npm run db:seed
+
+# 4. Rode o app
+npm run dev            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Login: o e-mail/senha definidos em `ADMIN_EMAIL` / `ADMIN_PASSWORD` no `.env` (o seed cria/atualiza esse usuário).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy (Vercel + Neon) — custo R$ 0
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Neon** (banco): crie uma conta em https://neon.tech, crie um projeto e copie a connection string (`postgres://...sslmode=require`).
+2. Aponte o banco de produção uma única vez:
+   ```bash
+   # No .env, troque DATABASE_URL pela URL do Neon, então:
+   npm run db:push
+   npm run db:seed
+   ```
+3. **GitHub**: suba o repositório.
+4. **Vercel**: importe o repositório em https://vercel.com/new e configure as variáveis de ambiente:
+   - `DATABASE_URL` — connection string do Neon
+   - `AUTH_SECRET` — gere com `npx auth secret`
+5. Deploy. O build roda `prisma generate` automaticamente (script `postinstall`).
 
-## Learn More
+## Comandos úteis
 
-To learn more about Next.js, take a look at the following resources:
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Build de produção (inclui checagem de tipos) |
+| `npm run db:push` | Aplica o schema Prisma no banco do `DATABASE_URL` |
+| `npm run db:seed` | Cria/atualiza usuário admin e categorias iniciais |
+| `npx prisma studio` | Interface visual para inspecionar o banco |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Regras de negócio principais
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Custo médio ponderado**: cada nova entrada de compra recalcula o custo unitário do produto: `(qtd_atual × custo_atual + qtd_nova × custo_novo) / qtd_total`. Se o estoque estava zerado, assume o custo da nova compra.
+- **Venda**: valida o estoque de cada item, grava um snapshot do custo no momento (`SaleItem.unitCost`) e baixa o estoque em transação. Lucro = total (com desconto) − custo dos itens.
+- **Estorno**: excluir uma venda devolve as quantidades ao estoque.
+- **Serviços**: lucro = valor cobrado − custo com materiais. Serviços com status "Orçamento" não contam na receita/lucro.
+- **Produtos com vendas** não podem ser excluídos — apenas desativados (preserva o histórico).

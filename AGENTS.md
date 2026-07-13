@@ -3,3 +3,53 @@
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
+
+# M-Tech Informática — guia do repositório
+
+Sistema de gestão (estoque, vendas, serviços, clientes) da loja **M-Tech Informática**. Interface 100% em **português (pt-BR)**, valores em **R$**. Dono único — um usuário admin criado pelo seed.
+
+## Comandos
+
+```bash
+npm run dev          # dev server (precisa do Postgres local: npx prisma dev -d --name mtech)
+npm run build        # build de produção + type check (não há testes unitários; o build é a verificação)
+npm run lint         # ESLint (eslint-config-next)
+npm run db:push      # aplica o schema no banco (usado no lugar de migrate — ver abaixo)
+npm run db:seed      # upsert do usuário admin (ADMIN_EMAIL/ADMIN_PASSWORD do .env) + categorias
+npx prisma generate  # regenera o client em src/generated/prisma (roda no postinstall)
+```
+
+- **`prisma migrate dev` NÃO funciona** contra o servidor `prisma dev` local (P1017 com o shadow DB). Use sempre `npm run db:push`.
+- O client Prisma é **gerado em `src/generated/prisma`** (gitignored). Importe `PrismaClient` de `@/generated/prisma/client`, nunca de `@prisma/client`.
+- Prisma 7: a connection string fica em `prisma.config.ts` (CLI) e no adapter `PrismaPg` em `src/lib/prisma.ts` (runtime) — o schema não tem `url`.
+- `.env` esperado: `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (produção usa Neon + Vercel — só `DATABASE_URL` e `AUTH_SECRET`).
+
+## Arquitetura
+
+- **Next.js 16 App Router**. Páginas protegidas ficam em `src/app/(app)/` — o layout desse grupo chama `requireUser()` (redirect para `/login`). Toda página usa `export const dynamic = "force-dynamic"`.
+- **Mutations são Server Actions** em `src/actions/*.ts`: recebem objetos planos, validam com Zod, chamam `requireUser()` no início e retornam `ActionResult` (`{ ok: true } | { ok: false, error }` — helpers `actionOk`/`actionError` em `src/lib/action-result.ts`; erros de negócio em pt-BR para toast). Nunca lançam exceção para erro de negócio; `revalidatePath` após cada mutation.
+- **Auth.js v5** em `src/lib/auth.ts` (Credentials + bcryptjs + JWT). Handler em `src/app/api/auth/[...nextauth]/route.ts`.
+- **Dinheiro**: `Decimal(10,2)` no banco. Converta com `Number(...)` na fronteira servidor→cliente (Decimal não serializa para client components). Formatação via `formatBRL`/`formatDate` de `src/lib/format.ts`.
+
+### Regras de negócio críticas (invariantes de estoque)
+
+- `Product.quantity` e `Product.costPrice` são derivados de movimentações e **só mudam em transação**:
+  - Nova compra (`addPurchase`): incrementa quantity e recalcula costPrice por **média ponderada**.
+  - Venda (`createSale`): valida estoque, grava snapshot do custo em `SaleItem.unitCost`, decrementa quantity; lucro = total − custo (desconto reduz lucro).
+  - Excluir venda/compra reverte o estoque (compra só se não ficar negativo).
+- Produto com vendas não pode ser excluído (soft-delete via `active`); categoria em uso não pode ser excluída.
+- Serviços com status `ORCAMENTO` ficam fora de receita/lucro nos agregados.
+
+## UI — shadcn com Base UI (não Radix!)
+
+Os componentes de `src/components/ui/` usam **@base-ui**. Diferenças que causam erro de build/bug se ignoradas:
+
+- **Não existe `asChild`**. Use `render`: `<Button render={<Link href="..." />}>texto</Button>`, `<DialogTrigger render={<Button />}>texto</DialogTrigger>`.
+- **`Select` precisa da prop `items`** (`[{ value, label }]`) para exibir o rótulo do item selecionado — sem ela o trigger mostra o valor bruto.
+- `onValueChange` do Select entrega `string | null`.
+
+Padrão de CRUD: página server component busca dados com Prisma → tabela shadcn → dialogs client components (`*-dialog.tsx` em `src/components/<domínio>/`) que chamam a server action e mostram `toast` (sonner).
+
+## Verificação
+
+Não há suite de testes no repo. Para verificar mudanças de fluxo: `npm run build` + subir `npm run dev` e exercitar o fluxo real (login com as credenciais do `.env`): categoria → produto com compra inicial → segunda compra (média ponderada) → venda multi-item (baixa de estoque/lucro) → serviço → dashboard.

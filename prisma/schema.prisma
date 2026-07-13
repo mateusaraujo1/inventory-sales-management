@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id          String     @id @default(cuid())
+  name        String
+  description String?
+  categoryId  String
+  category    Category   @relation(fields: [categoryId], references: [id])
+  quantity    Int        @default(0)
+  costPrice   Decimal    @default(0) @db.Decimal(10, 2)
+  salePrice   Decimal?   @db.Decimal(10, 2)
+  minStock    Int        @default(0)
+  active      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  purchases   Purchase[]
+  saleItems   SaleItem[]
+}
+
+model Purchase {
+  id           String   @id @default(cuid())
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id])
+  quantity     Int
+  unitCost     Decimal  @db.Decimal(10, 2)
+  purchaseDate DateTime
+  note         String?
+  createdAt    DateTime @default(now())
+}
+
+model Customer {
+  id        String    @id @default(cuid())
+  name      String
+  phone     String?
+  email     String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  sales     Sale[]
+  services  Service[]
+}
+
+model Sale {
+  id         String     @id @default(cuid())
+  date       DateTime
+  customerId String?
+  customer   Customer?  @relation(fields: [customerId], references: [id])
+  discount   Decimal    @default(0) @db.Decimal(10, 2)
+  total      Decimal    @db.Decimal(10, 2)
+  totalCost  Decimal    @db.Decimal(10, 2)
+  profit     Decimal    @db.Decimal(10, 2)
+  note       String?
+  createdAt  DateTime   @default(now())
+  items      SaleItem[]
+}
+
+model SaleItem {
+  id        String  @id @default(cuid())
+  saleId    String
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal @db.Decimal(10, 2)
+  unitCost  Decimal @db.Decimal(10, 2)
+  profit    Decimal @db.Decimal(10, 2)
+}
+
+enum ServiceStatus {
+  ORCAMENTO
+  EM_ANDAMENTO
+  CONCLUIDO
+  ENTREGUE
+}
+
+model Service {
+  id          String        @id @default(cuid())
+  date        DateTime
+  title       String
+  description String?
+  customerId  String?
+  customer    Customer?     @relation(fields: [customerId], references: [id])
+  equipment   String?
+  price       Decimal       @db.Decimal(10, 2)
+  cost        Decimal       @default(0) @db.Decimal(10, 2)
+  status      ServiceStatus @default(CONCLUIDO)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}

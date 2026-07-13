@@ -1,0 +1,132 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  Package,
+  ShoppingCart,
+  Wrench,
+  Users,
+  Tags,
+  LogOut,
+  Menu,
+  MonitorSmartphone,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { cn } from "@/lib/utils";
+import { logoutAction } from "@/actions/auth";
+
+const navItems = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/estoque", label: "Estoque", icon: Package },
+  { href: "/vendas", label: "Vendas", icon: ShoppingCart },
+  { href: "/servicos", label: "Serviços", icon: Wrench },
+  { href: "/clientes", label: "Clientes", icon: Users },
+  { href: "/categorias", label: "Categorias", icon: Tags },
+];
+
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+
+  return (
+    <nav className="flex flex-col gap-1 px-3">
+      {navItems.map((item) => {
+        const active =
+          item.href === "/"
+            ? pathname === "/"
+            : pathname.startsWith(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={cn(
+              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+              active
+                ? "bg-primary/10 font-semibold text-primary dark:bg-primary/15"
+                : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+            )}
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-2 px-6 py-5">
+        <MonitorSmartphone className="h-6 w-6 text-primary" />
+        <div>
+          <p className="text-sm font-bold leading-tight">M-Tech</p>
+          <p className="text-xs text-muted-foreground leading-tight">
+            Informática
+          </p>
+        </div>
+      </div>
+      <NavLinks onNavigate={onNavigate} />
+      <div className="mt-auto flex items-center gap-1 px-3 pb-4">
+        <form action={logoutAction} className="flex-1">
+          <Button
+            type="submit"
+            variant="ghost"
+            className="w-full justify-start gap-3 text-muted-foreground"
+          >
+            <LogOut className="h-4 w-4" />
+            Sair
+          </Button>
+        </form>
+        <ThemeToggle />
+      </div>
+    </div>
+  );
+}
+
+export function AppShell({
+  userName,
+  children,
+}: {
+  userName: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="flex min-h-screen w-full">
+      <aside className="hidden w-60 shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block">
+        <div className="sticky top-0 h-screen">
+          <SidebarContent />
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center gap-3 border-b bg-background px-4 md:hidden">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger render={<Button variant="ghost" size="icon" />}>
+              <Menu className="h-5 w-5" />
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 p-0">
+              <SheetTitle className="sr-only">Menu</SheetTitle>
+              <SidebarContent onNavigate={() => setOpen(false)} />
+            </SheetContent>
+          </Sheet>
+          <span className="text-sm font-semibold">M-Tech Informática</span>
+          <span className="ml-auto text-xs text-muted-foreground">
+            {userName}
+          </span>
+          <ThemeToggle />
+        </header>
+
+        <main className="flex-1 bg-muted/30 p-4 md:p-6">{children}</main>
+      </div>
+    </div>
+  );
+}
