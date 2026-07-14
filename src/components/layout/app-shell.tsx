@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -12,7 +13,6 @@ import {
   Tags,
   LogOut,
   Menu,
-  MonitorSmartphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -63,8 +63,15 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 px-6 py-5">
-        <MonitorSmartphone className="h-6 w-6 text-primary" />
+      <div className="flex items-center gap-2.5 px-6 py-5">
+        <Image
+          src="/logo-icon.png"
+          alt="Logo M-Tech"
+          width={456}
+          height={237}
+          className="h-auto w-10"
+          priority
+        />
         <div>
           <p className="text-sm font-bold leading-tight">M-Tech</p>
           <p className="text-xs text-muted-foreground leading-tight">
@@ -118,8 +125,18 @@ export function AppShell({
               <SidebarContent onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <span className="text-sm font-semibold">M-Tech Informática</span>
-          <span className="ml-auto text-xs text-muted-foreground">
+          <Image
+            src="/logo-icon.png"
+            alt="Logo M-Tech"
+            width={456}
+            height={237}
+            className="h-auto w-8"
+            priority
+          />
+          <span className="whitespace-nowrap text-sm font-semibold">
+            M-Tech Informática
+          </span>
+          <span className="ml-auto truncate text-xs text-muted-foreground">
             {userName}
           </span>
           <ThemeToggle />
