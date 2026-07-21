@@ -60,8 +60,9 @@ export default async function EstoquePage({
     (sum, p) => sum + p.quantity * Number(p.salePrice ?? p.costPrice),
     0,
   );
+  // minStock 0 = alerta desativado para o produto
   const lowStockCount = activeProducts.filter(
-    (p) => p.quantity <= p.minStock,
+    (p) => p.minStock > 0 && p.quantity <= p.minStock,
   ).length;
 
   return (
@@ -141,7 +142,9 @@ export default async function EstoquePage({
                 )}
                 {products.map((product) => {
                   const lowStock =
-                    product.active && product.quantity <= product.minStock;
+                    product.active &&
+                    product.minStock > 0 &&
+                    product.quantity <= product.minStock;
                   return (
                     <TableRow
                       key={product.id}

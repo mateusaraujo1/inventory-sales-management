@@ -11,6 +11,7 @@ import {
   Wrench,
   Users,
   Tags,
+  Wallet,
   LogOut,
   Menu,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/estoque", label: "Estoque", icon: Package },
   { href: "/vendas", label: "Vendas", icon: ShoppingCart },
+  { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/servicos", label: "Serviços", icon: Wrench },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/categorias", label: "Categorias", icon: Tags },

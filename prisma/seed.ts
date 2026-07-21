@@ -32,6 +32,16 @@ async function main() {
     });
   }
 
+  // Categorias financeiras iniciais ("Produtos em estoque" é virtual — não é semeada)
+  const expenseCategories = ["Pessoal", "Loja", "Investimento"];
+  for (const name of expenseCategories) {
+    await prisma.expenseCategory.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+  }
+
   console.log(`Seed concluído. Login: ${email} / senha: ${password}`);
 }
 

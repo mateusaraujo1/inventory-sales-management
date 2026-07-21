@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # M-Tech Informática — guia do repositório
 
-Sistema de gestão (estoque, vendas, serviços, clientes) da loja **M-Tech Informática**. Interface 100% em **português (pt-BR)**, valores em **R$**. Dono único — um usuário admin criado pelo seed.
+Sistema de gestão (estoque, vendas, serviços, clientes, financeiro) da loja **M-Tech Informática**. Interface 100% em **português (pt-BR)**, valores em **R$**. Dono único — um usuário admin criado pelo seed.
 
 ## Comandos
 
@@ -15,7 +15,7 @@ npm run dev          # dev server (precisa do Postgres local: npx prisma dev -d 
 npm run build        # build de produção + type check (não há testes unitários; o build é a verificação)
 npm run lint         # ESLint (eslint-config-next)
 npm run db:push      # aplica o schema no banco (usado no lugar de migrate — ver abaixo)
-npm run db:seed      # upsert do usuário admin (ADMIN_EMAIL/ADMIN_PASSWORD do .env) + categorias
+npm run db:seed      # upsert do usuário admin (ADMIN_EMAIL/ADMIN_PASSWORD do .env) + categorias de produto e financeiras
 npx prisma generate  # regenera o client em src/generated/prisma (roda no postinstall)
 ```
 
@@ -40,6 +40,12 @@ npx prisma generate  # regenera o client em src/generated/prisma (roda no postin
 - Produto com vendas não pode ser excluído (soft-delete via `active`); categoria em uso não pode ser excluída.
 - Serviços com status `ORCAMENTO` ficam fora de receita/lucro nos agregados.
 
+### Financeiro (`/financeiro`) — integração estoque é DERIVADA, não sincronizada
+
+- Gastos manuais são o modelo `Expense` (nome, valor, data, descrição?, `ExpenseCategory`). Actions em `src/actions/expenses.ts`; categorias financeiras têm CRUD próprio (bloqueiam o nome reservado da categoria virtual). Sub-página `/financeiro/categorias`.
+- **Produtos em estoque aparecem no financeiro como lançamentos VIRTUAIS**, calculados na leitura da página (`financeiro/page.tsx`) a partir de `Product` com `quantity > 0` — valor = `quantity × costPrice`, categoria virtual `STOCK_CATEGORY_ID`/`_NAME` de `src/lib/finance.ts`. **Não há tabela nem sincronização**: some sozinho quando a venda zera o estoque. **Nunca** adicione código de sync em `sales.ts`/`products.ts` para isso — quebraria as invariantes de estoque de graça.
+- Essas linhas de estoque são somente-leitura no financeiro (sem editar/excluir). O filtro por categoria e o gráfico mensal (últimos 12 meses, chave UTC via `monthKey`) são client-side em `finance-view.tsx`.
+
 ## UI — shadcn com Base UI (não Radix!)
 
 Os componentes de `src/components/ui/` usam **@base-ui**. Diferenças que causam erro de build/bug se ignoradas:
@@ -52,4 +58,6 @@ Padrão de CRUD: página server component busca dados com Prisma → tabela shad
 
 ## Verificação
 
-Não há suite de testes no repo. Para verificar mudanças de fluxo: `npm run build` + subir `npm run dev` e exercitar o fluxo real (login com as credenciais do `.env`): categoria → produto com compra inicial → segunda compra (média ponderada) → venda multi-item (baixa de estoque/lucro) → serviço → dashboard.
+Não há suite de testes no repo. Para verificar mudanças de fluxo: `npm run build` + subir `npm run dev` e exercitar o fluxo real (login com as credenciais do `.env`): categoria → produto com compra inicial → segunda compra (média ponderada) → venda multi-item (baixa de estoque/lucro) → serviço → dashboard → financeiro (gasto manual + produto em estoque virando lançamento virtual, filtro por categoria).
+
+`playwright` está instalado como devDependency, mas **não há config (`playwright.config.*`), pasta de testes nem script npm** — use-o de forma ad-hoc para dirigir o navegador / tirar screenshots ao validar um fluxo; não existe suíte para rodar.

@@ -51,7 +51,9 @@ export function ProductDialog({
     description: product?.description ?? "",
     categoryId: product?.categoryId ?? "",
     salePrice: product?.salePrice != null ? String(product.salePrice) : "",
-    minStock: product ? String(product.minStock) : "0",
+    // minStock 0 = sem alerta; exibe campo vazio nesse caso
+    minStock:
+      product && product.minStock > 0 ? String(product.minStock) : "",
     quantity: "",
     unitCost: "",
     purchaseDate: todayInputValue(),
@@ -88,7 +90,7 @@ export function ProductDialog({
             description: "",
             categoryId: "",
             salePrice: "",
-            minStock: "0",
+            minStock: "",
             quantity: "",
             unitCost: "",
             purchaseDate: todayInputValue(),
@@ -174,7 +176,7 @@ export function ProductDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="product-min-stock">
-              Estoque mínimo (alerta de reposição)
+              Estoque mínimo — alerta de reposição (opcional)
             </Label>
             <Input
               id="product-min-stock"
@@ -183,6 +185,7 @@ export function ProductDialog({
               step="1"
               value={form.minStock}
               onChange={(e) => set("minStock", e.target.value)}
+              placeholder="Deixe vazio para não alertar"
             />
           </div>
 

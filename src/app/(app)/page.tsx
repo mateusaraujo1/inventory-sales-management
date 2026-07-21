@@ -61,7 +61,12 @@ export default async function DashboardPage() {
       select: { date: true, price: true, cost: true },
     }),
     prisma.product.findMany({
-      where: { active: true, quantity: { lte: prisma.product.fields.minStock } },
+      // minStock 0 = alerta desativado para o produto
+      where: {
+        active: true,
+        minStock: { gt: 0 },
+        quantity: { lte: prisma.product.fields.minStock },
+      },
       orderBy: { quantity: "asc" },
       take: 8,
       include: { category: true },
