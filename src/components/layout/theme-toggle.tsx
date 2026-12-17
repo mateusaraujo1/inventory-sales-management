@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Check, Moon, Sun, SunMoon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,11 +17,16 @@ const options = [
   { value: "system", label: "Sistema", icon: SunMoon },
 ];
 
+const subscribeNoop = () => () => {};
+
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  // false no servidor/hidratação, true no cliente — evita mismatch do tema.
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
 
   return (
     <DropdownMenu>

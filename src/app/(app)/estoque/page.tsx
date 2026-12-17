@@ -27,6 +27,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  SORT_DEFAULT,
+  STOCK_FILTER_DEFAULT,
+  parseSort,
+  parseStockFilter,
+  sortProducts,
+  stockFilterWhere,
+} from "@/lib/product-filters";
 
 export const metadata = { title: "Estoque" };
 export const dynamic = "force-dynamic";
@@ -34,24 +42,53 @@ export const dynamic = "force-dynamic";
 export default async function EstoquePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; categoria?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    categoria?: string;
+    estoque?: string;
+    ordem?: string;
+  }>;
 }) {
   await requireUser();
-  const { q, categoria } = await searchParams;
+  const params = await searchParams;
+  const { q, categoria } = params;
+  const stockFilter = parseStockFilter(params.estoque);
+  const sort = parseSort(params.ordem);
 
-  const [products, categories] = await Promise.all([
+  const [filteredProducts, activeProducts, categories] = await Promise.all([
+    // Tabela: respeita busca, categoria e disponibilidade (ordenação abaixo).
     prisma.product.findMany({
       where: {
         ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
         ...(categoria ? { categoryId: categoria } : {}),
+        ...stockFilterWhere(stockFilter),
       },
       include: { category: true },
-      orderBy: [{ active: "desc" }, { name: "asc" }],
+    }),
+    // Cards de resumo: sempre sobre todos os produtos ativos, sem filtros.
+    prisma.product.findMany({
+      where: { active: true },
+      select: {
+        quantity: true,
+        costPrice: true,
+        salePrice: true,
+        minStock: true,
+      },
     }),
     prisma.category.findMany({ orderBy: { name: "asc" } }),
   ]);
 
-  const activeProducts = products.filter((p) => p.active);
+  const products = sortProducts(filteredProducts, sort);
+
+  const showWithoutStockHref = (() => {
+    const next = new URLSearchParams();
+    if (q) next.set("q", q);
+    if (categoria) next.set("categoria", categoria);
+    if (sort !== SORT_DEFAULT) next.set("ordem", sort);
+    next.set("estoque", "sem");
+    return `/estoque?${next.toString()}`;
+  })();
+
   const stockCostValue = activeProducts.reduce(
     (sum, p) => sum + p.quantity * Number(p.costPrice),
     0,
@@ -136,7 +173,19 @@ export default async function EstoquePage({
                       colSpan={7}
                       className="py-8 text-center text-muted-foreground"
                     >
-                      Nenhum produto encontrado.
+                      {stockFilter === STOCK_FILTER_DEFAULT ? (
+                        <>
+                          Nenhum produto com estoque.{" "}
+                          <Link
+                            href={showWithoutStockHref}
+                            className="font-medium text-primary underline-offset-4 hover:underline"
+                          >
+                            Veja os produtos sem estoque
+                          </Link>
+                        </>
+                      ) : (
+                        "Nenhum produto encontrado."
+                      )}
                     </TableCell>
                   </TableRow>
                 )}

@@ -10,6 +10,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  SORT_DEFAULT,
+  SORT_OPTIONS,
+  STOCK_FILTER_DEFAULT,
+  STOCK_FILTER_OPTIONS,
+  parseSort,
+  parseStockFilter,
+} from "@/lib/product-filters";
 import type { CategoryOption } from "./product-dialog";
 
 const ALL = "todas";
@@ -22,9 +30,10 @@ export function ProductFilters({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  function updateParam(key: string, value: string) {
+  // O valor padrão de cada filtro não vai para a URL.
+  function updateParam(key: string, value: string, defaultValue = "") {
     const params = new URLSearchParams(searchParams.toString());
-    if (value && value !== ALL) {
+    if (value && value !== defaultValue) {
       params.set(key, value);
     } else {
       params.delete(key);
@@ -32,6 +41,13 @@ export function ProductFilters({
     router.replace(`/estoque?${params.toString()}`);
   }
 
+  const categoryItems = [
+    { value: ALL, label: "Todas as categorias" },
+    ...categories.map((c) => ({ value: c.id, label: c.name })),
+  ];
+
+  // Selects controlados pela URL: assim o link "ver produtos sem estoque"
+  // (navegação fora deste componente) também atualiza o rótulo exibido.
   return (
     <div className="mb-4 flex flex-wrap gap-3">
       <div className="relative min-w-52 flex-1">
@@ -44,21 +60,53 @@ export function ProductFilters({
         />
       </div>
       <Select
-        defaultValue={searchParams.get("categoria") ?? ALL}
-        onValueChange={(v) => updateParam("categoria", v ?? ALL)}
-        items={[
-          { value: ALL, label: "Todas as categorias" },
-          ...categories.map((c) => ({ value: c.id, label: c.name })),
-        ]}
+        value={searchParams.get("categoria") ?? ALL}
+        onValueChange={(v) => updateParam("categoria", v ?? ALL, ALL)}
+        items={categoryItems}
       >
-        <SelectTrigger className="w-48">
+        <SelectTrigger className="w-48" aria-label="Categoria">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL}>Todas as categorias</SelectItem>
-          {categories.map((c) => (
-            <SelectItem key={c.id} value={c.id}>
-              {c.name}
+          {categoryItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select
+        value={parseStockFilter(searchParams.get("estoque"))}
+        onValueChange={(v) =>
+          updateParam("estoque", v ?? STOCK_FILTER_DEFAULT, STOCK_FILTER_DEFAULT)
+        }
+        items={[...STOCK_FILTER_OPTIONS]}
+      >
+        <SelectTrigger className="w-40" aria-label="Disponibilidade">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {STOCK_FILTER_OPTIONS.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select
+        value={parseSort(searchParams.get("ordem"))}
+        onValueChange={(v) =>
+          updateParam("ordem", v ?? SORT_DEFAULT, SORT_DEFAULT)
+        }
+        items={[...SORT_OPTIONS]}
+      >
+        <SelectTrigger className="w-56" aria-label="Ordenação">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {SORT_OPTIONS.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
             </SelectItem>
           ))}
         </SelectContent>
