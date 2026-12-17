@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import {
   Dialog,
   DialogContent,
@@ -14,13 +15,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { createProduct, updateProduct } from "@/actions/products";
 import { todayInputValue } from "@/lib/format";
@@ -143,23 +137,15 @@ export function ProductDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>Categoria *</Label>
-              <Select
+              <Label htmlFor="product-category">Categoria *</Label>
+              <Combobox
+                id="product-category"
                 value={form.categoryId || null}
                 onValueChange={(v) => set("categoryId", v ?? "")}
                 items={categories.map((c) => ({ value: c.id, label: c.name }))}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder="Selecione"
+                searchPlaceholder="Pesquisar categoria..."
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="product-sale-price">Preço de venda (R$)</Label>

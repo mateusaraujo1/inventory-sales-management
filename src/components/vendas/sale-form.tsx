@@ -13,13 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import { Separator } from "@/components/ui/separator";
 import { createSale } from "@/actions/sales";
 import { formatBRL, todayInputValue } from "@/lib/format";
@@ -62,6 +56,13 @@ export function SaleForm({
   ]);
 
   const productById = new Map(products.map((p) => [p.id, p]));
+  const productItems = products.map((p) => ({
+    value: p.id,
+    label: p.name,
+    description:
+      `${p.quantity} em estoque` +
+      (p.salePrice != null ? ` — ${formatBRL(p.salePrice)}` : ""),
+  }));
 
   function addItem() {
     setItems((rows) => [
@@ -145,27 +146,17 @@ export function SaleForm({
             />
           </div>
           <div className="space-y-2">
-            <Label>Cliente</Label>
-            <Select
+            <Label htmlFor="sale-customer">Cliente</Label>
+            <Combobox
+              id="sale-customer"
               value={customerId}
               onValueChange={(v) => setCustomerId(v ?? NO_CUSTOMER)}
               items={[
                 { value: NO_CUSTOMER, label: "Sem cliente" },
                 ...customers.map((c) => ({ value: c.id, label: c.name })),
               ]}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_CUSTOMER}>Sem cliente</SelectItem>
-                {customers.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              searchPlaceholder="Pesquisar cliente..."
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="sale-note">Observação</Label>
@@ -196,30 +187,15 @@ export function SaleForm({
                 className="grid grid-cols-1 gap-3 rounded-md border p-3 sm:grid-cols-[1fr_110px_150px_40px] sm:items-end"
               >
                 <div className="space-y-2">
-                  <Label>Produto *</Label>
-                  <Select
+                  <Label htmlFor={`sale-product-${item.key}`}>Produto *</Label>
+                  <Combobox
+                    id={`sale-product-${item.key}`}
                     value={item.productId || null}
                     onValueChange={(v) => handleProductChange(item.key, v ?? "")}
-                    items={products.map((p) => ({
-                      value: p.id,
-                      label: p.name,
-                    }))}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Selecione o produto" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {products.map((p) => (
-                        <SelectItem
-                          key={p.id}
-                          value={p.id}
-                          disabled={p.quantity <= 0}
-                        >
-                          {p.name} — {p.quantity} em estoque
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    items={productItems}
+                    placeholder="Selecione o produto"
+                    searchPlaceholder="Pesquisar produto..."
+                  />
                   {product && (
                     <p className="text-xs text-muted-foreground">
                       Custo médio: {formatBRL(product.costPrice)} · Disponível:{" "}

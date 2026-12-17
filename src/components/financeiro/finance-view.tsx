@@ -3,13 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Package } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import {
   Card,
   CardContent,
@@ -130,26 +124,17 @@ export function FinanceView({
           <CardTitle className="text-base">
             Gastos por mês (últimos 12 meses)
           </CardTitle>
-          <Select
+          <Combobox
+            className="w-56"
+            aria-label="Categoria"
             value={categoryId}
             onValueChange={(v) => setCategoryId(v ?? ALL)}
             items={[
               { value: ALL, label: "Todas as categorias" },
               ...filterCategories.map((c) => ({ value: c.id, label: c.name })),
             ]}
-          >
-            <SelectTrigger className="w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>Todas as categorias</SelectItem>
-              {filterCategories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            searchPlaceholder="Pesquisar categoria..."
+          />
         </CardHeader>
         <CardContent>
           <ExpenseChart data={chartData} />

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import {
   Dialog,
   DialogContent,
@@ -155,27 +156,17 @@ export function ServiceDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>Cliente</Label>
-              <Select
+              <Label htmlFor="service-customer">Cliente</Label>
+              <Combobox
+                id="service-customer"
                 value={form.customerId}
                 onValueChange={(v) => set("customerId", v ?? NO_CUSTOMER)}
                 items={[
                   { value: NO_CUSTOMER, label: "Sem cliente" },
                   ...customers.map((c) => ({ value: c.id, label: c.name })),
                 ]}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_CUSTOMER}>Sem cliente</SelectItem>
-                  {customers.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                searchPlaceholder="Pesquisar cliente..."
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="service-equipment">Equipamento</Label>

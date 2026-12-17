@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
+import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -59,22 +60,14 @@ export function ProductFilters({
           onChange={(e) => updateParam("q", e.target.value)}
         />
       </div>
-      <Select
+      <Combobox
+        className="w-48"
+        aria-label="Categoria"
         value={searchParams.get("categoria") ?? ALL}
         onValueChange={(v) => updateParam("categoria", v ?? ALL, ALL)}
         items={categoryItems}
-      >
-        <SelectTrigger className="w-48" aria-label="Categoria">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {categoryItems.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        searchPlaceholder="Pesquisar categoria..."
+      />
       <Select
         value={parseStockFilter(searchParams.get("estoque"))}
         onValueChange={(v) =>
