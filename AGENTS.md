@@ -46,6 +46,14 @@ npx prisma generate  # regenera o client em src/generated/prisma (roda no postin
 - **Produtos em estoque aparecem no financeiro como lançamentos VIRTUAIS**, calculados na leitura da página (`financeiro/page.tsx`) a partir de `Product` com `quantity > 0` — valor = `quantity × costPrice`, categoria virtual `STOCK_CATEGORY_ID`/`_NAME` de `src/lib/finance.ts`. **Não há tabela nem sincronização**: some sozinho quando a venda zera o estoque. **Nunca** adicione código de sync em `sales.ts`/`products.ts` para isso — quebraria as invariantes de estoque de graça.
 - Essas linhas de estoque são somente-leitura no financeiro (sem editar/excluir). O filtro por categoria e o gráfico mensal (últimos 12 meses, chave UTC via `monthKey`) são client-side em `finance-view.tsx`.
 
+### Tarefas (`/tarefas`) — kanban
+
+- Modelo `Task`; regras compartilhadas (rótulos, `positionBetween`, vencimento) em `src/lib/tasks.ts`. `position` é **fracionária**: mover grava só a tarefa movida; `moveTask` renumera a coluna quando os vizinhos ficam próximos demais.
+- `completedAt` é mantido por `moveTask` (preenche ao entrar em `FEITO`, limpa ao sair). `updateTask` não mexe em status/ordem.
+- A coluna "Feito" mostra só os últimos 30 dias (`?feitas=todas` mostra tudo).
+- "Hoje" no servidor vem de `todayInBrazil()` — a Vercel roda em UTC.
+- Arrastar usa `@dnd-kit`. Dialogs ficam no `TaskBoard`, não no card: eventos de portais borbulham no React e iniciariam um arraste.
+
 ## UI — shadcn com Base UI (não Radix!)
 
 Os componentes de `src/components/ui/` usam **@base-ui**. Diferenças que causam erro de build/bug se ignoradas:

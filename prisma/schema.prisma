@@ -127,3 +127,30 @@ model Service {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 }
+
+enum TaskStatus {
+  A_FAZER
+  FAZENDO
+  FEITO
+}
+
+enum TaskPriority {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus   @default(A_FAZER)
+  priority    TaskPriority @default(MEDIA)
+  dueDate     DateTime?
+  position    Float // ordem na coluna (fracionária: mover só reescreve a tarefa movida)
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status, position])
+}

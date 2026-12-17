@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  ListTodo,
   Package,
   ShoppingCart,
   TrendingUp,
@@ -8,7 +9,12 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { formatBRL, formatDate, formatMonth } from "@/lib/format";
+import {
+  formatBRL,
+  formatDate,
+  formatMonth,
+  todayInBrazil,
+} from "@/lib/format";
 import { PageHeader } from "@/components/shared/page-header";
 import {
   ProfitChart,
@@ -31,6 +37,7 @@ export default async function DashboardPage() {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const chartStart = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  const today = new Date(todayInBrazil());
 
   const [
     products,
@@ -41,6 +48,7 @@ export default async function DashboardPage() {
     lowStock,
     recentSales,
     recentServices,
+    dueTasks,
   ] = await Promise.all([
     prisma.product.findMany({ where: { active: true } }),
     prisma.sale.aggregate({
@@ -81,7 +89,14 @@ export default async function DashboardPage() {
       take: 4,
       include: { customer: true },
     }),
+    prisma.task.findMany({
+      where: { status: { not: "FEITO" }, dueDate: { lte: today } },
+      select: { dueDate: true },
+    }),
   ]);
+
+  const tasksOverdue = dueTasks.filter((t) => t.dueDate! < today).length;
+  const tasksToday = dueTasks.length - tasksOverdue;
 
   const stockCostValue = products.reduce(
     (sum, p) => sum + p.quantity * Number(p.costPrice),
@@ -155,6 +170,26 @@ export default async function DashboardPage() {
         title="Dashboard"
         description="Visão geral da M-Tech Informática"
       />
+
+      {dueTasks.length > 0 && (
+        <Link
+          href="/tarefas"
+          className="mb-4 flex items-center gap-3 rounded-xl bg-card px-4 py-3 text-sm ring-1 ring-foreground/10 hover:bg-muted/60"
+        >
+          <ListTodo className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="font-medium">Tarefas</span>
+          <span className="ml-auto text-muted-foreground">
+            {tasksToday} para hoje ·{" "}
+            <span
+              className={
+                tasksOverdue > 0 ? "font-medium text-destructive" : undefined
+              }
+            >
+              {tasksOverdue} atrasada(s)
+            </span>
+          </span>
+        </Link>
+      )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>

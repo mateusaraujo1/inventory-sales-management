@@ -28,6 +28,16 @@ export function parseBRLInput(value: string): number {
   return normalized === "" ? NaN : Number(normalized);
 }
 
+/**
+ * Data de hoje (yyyy-MM-dd) no fuso da loja. Use no servidor: a Vercel roda em
+ * UTC, onde o dia vira às 21h de Brasília.
+ */
+export function todayInBrazil(): string {
+  return new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Sao_Paulo",
+  });
+}
+
 /** Data de hoje no formato yyyy-MM-dd para inputs type="date". */
 export function todayInputValue(): string {
   const now = new Date();

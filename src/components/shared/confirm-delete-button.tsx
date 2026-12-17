@@ -17,18 +17,27 @@ import {
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/action-result";
 
-export function ConfirmDeleteButton({
-  title,
-  description,
-  action,
-  successMessage = "Excluído com sucesso.",
-}: {
+type ConfirmDeleteProps = {
   title: string;
   description: string;
   action: () => Promise<ActionResult>;
   successMessage?: string;
+};
+
+/** Versão controlada, para abrir a confirmação a partir de um menu. */
+export function ConfirmDeleteDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  action,
+  successMessage = "Excluído com sucesso.",
+  children,
+}: ConfirmDeleteProps & {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children?: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function handleConfirm() {
@@ -36,7 +45,7 @@ export function ConfirmDeleteButton({
       const result = await action();
       if (result.ok) {
         toast.success(successMessage);
-        setOpen(false);
+        onOpenChange(false);
       } else {
         toast.error(result.error);
       }
@@ -44,12 +53,8 @@ export function ConfirmDeleteButton({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={<Button variant="ghost" size="icon" aria-label="Excluir" />}
-      >
-        <Trash2 className="h-4 w-4 text-destructive" />
-      </AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {children}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -69,5 +74,19 @@ export function ConfirmDeleteButton({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+export function ConfirmDeleteButton(props: ConfirmDeleteProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <ConfirmDeleteDialog {...props} open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger
+        render={<Button variant="ghost" size="icon" aria-label="Excluir" />}
+      >
+        <Trash2 className="h-4 w-4 text-destructive" />
+      </AlertDialogTrigger>
+    </ConfirmDeleteDialog>
   );
 }

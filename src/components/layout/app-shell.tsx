@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  ListTodo,
   Package,
   ShoppingCart,
   Wrench,
@@ -27,6 +28,7 @@ const navItems = [
   { href: "/vendas", label: "Vendas", icon: ShoppingCart },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/servicos", label: "Serviços", icon: Wrench },
+  { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/categorias", label: "Categorias", icon: Tags },
 ];
