@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { History, TriangleAlert } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/auth";
+import { requireStockViewer } from "@/lib/auth";
 import { formatBRL } from "@/lib/format";
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete-button";
@@ -49,7 +49,7 @@ export default async function EstoquePage({
     ordem?: string;
   }>;
 }) {
-  await requireUser();
+  const canEdit = (await requireStockViewer()).role === "ADMIN";
   const params = await searchParams;
   const { q, categoria } = params;
   const stockFilter = parseStockFilter(params.estoque);
@@ -108,7 +108,7 @@ export default async function EstoquePage({
         title="Estoque"
         description="Produtos e entradas de compra"
       >
-        <ProductDialog categories={categories} />
+        {canEdit && <ProductDialog categories={categories} />}
       </PageHeader>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
@@ -163,7 +163,9 @@ export default async function EstoquePage({
                   <TableHead className="text-right">Custo un.</TableHead>
                   <TableHead className="text-right">Venda un.</TableHead>
                   <TableHead className="text-right">Total (custo)</TableHead>
-                  <TableHead className="w-44 text-right">Ações</TableHead>
+                  <TableHead className={cn("text-right", canEdit && "w-44")}>
+                    {canEdit ? "Ações" : "Histórico"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -241,24 +243,28 @@ export default async function EstoquePage({
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end">
-                          <PurchaseDialog
-                            productId={product.id}
-                            productName={product.name}
-                          />
-                          <ProductDialog
-                            categories={categories}
-                            product={{
-                              id: product.id,
-                              name: product.name,
-                              description: product.description,
-                              categoryId: product.categoryId,
-                              salePrice:
-                                product.salePrice != null
-                                  ? Number(product.salePrice)
-                                  : null,
-                              minStock: product.minStock,
-                            }}
-                          />
+                          {canEdit && (
+                            <>
+                              <PurchaseDialog
+                                productId={product.id}
+                                productName={product.name}
+                              />
+                              <ProductDialog
+                                categories={categories}
+                                product={{
+                                  id: product.id,
+                                  name: product.name,
+                                  description: product.description,
+                                  categoryId: product.categoryId,
+                                  salePrice:
+                                    product.salePrice != null
+                                      ? Number(product.salePrice)
+                                      : null,
+                                  minStock: product.minStock,
+                                }}
+                              />
+                            </>
+                          )}
                           <Button
                             render={<Link href={`/estoque/${product.id}`} />}
                             nativeButton={false}
@@ -269,16 +275,20 @@ export default async function EstoquePage({
                           >
                             <History className="h-4 w-4" />
                           </Button>
-                          <ToggleActiveButton
-                            productId={product.id}
-                            active={product.active}
-                          />
-                          <ConfirmDeleteButton
-                            title="Excluir produto"
-                            description={`Tem certeza que deseja excluir "${product.name}"? O histórico de compras dele também será excluído.`}
-                            action={deleteProduct.bind(null, product.id)}
-                            successMessage="Produto excluído."
-                          />
+                          {canEdit && (
+                            <>
+                              <ToggleActiveButton
+                                productId={product.id}
+                                active={product.active}
+                              />
+                              <ConfirmDeleteButton
+                                title="Excluir produto"
+                                description={`Tem certeza que deseja excluir "${product.name}"? O histórico de compras dele também será excluído.`}
+                                action={deleteProduct.bind(null, product.id)}
+                                successMessage="Produto excluído."
+                              />
+                            </>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

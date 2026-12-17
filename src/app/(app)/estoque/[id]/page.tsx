@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/auth";
+import { requireStockViewer } from "@/lib/auth";
 import { formatBRL, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete-button";
@@ -33,7 +33,7 @@ export default async function ProdutoHistoricoPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireUser();
+  const canEdit = (await requireStockViewer()).role === "ADMIN";
   const { id } = await params;
 
   const product = await prisma.product.findUnique({
@@ -71,7 +71,9 @@ export default async function ProdutoHistoricoPage({
         title={product.name}
         description={`Categoria: ${product.category.name}`}
       >
-        <PurchaseDialog productId={product.id} productName={product.name} />
+        {canEdit && (
+          <PurchaseDialog productId={product.id} productName={product.name} />
+        )}
         <Badge variant={product.active ? "secondary" : "outline"}>
           {product.active ? "Ativo" : "Inativo"}
         </Badge>
@@ -133,14 +135,16 @@ export default async function ProdutoHistoricoPage({
                 <TableHead className="text-right">Valor unitário</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead>Observação</TableHead>
-                <TableHead className="w-16 text-right">Ações</TableHead>
+                {canEdit && (
+                  <TableHead className="w-16 text-right">Ações</TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {product.purchases.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={canEdit ? 6 : 5}
                     className="py-6 text-center text-muted-foreground"
                   >
                     Nenhuma entrada registrada.
@@ -162,14 +166,16 @@ export default async function ProdutoHistoricoPage({
                   <TableCell className="max-w-48 truncate text-muted-foreground">
                     {purchase.note ?? "—"}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <ConfirmDeleteButton
-                      title="Excluir entrada"
-                      description="A quantidade desta compra será removida do estoque atual."
-                      action={deletePurchase.bind(null, purchase.id)}
-                      successMessage="Entrada excluída."
-                    />
-                  </TableCell>
+                  {canEdit && (
+                    <TableCell className="text-right">
+                      <ConfirmDeleteButton
+                        title="Excluir entrada"
+                        description="A quantidade desta compra será removida do estoque atual."
+                        action={deletePurchase.bind(null, purchase.id)}
+                        successMessage="Entrada excluída."
+                      />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

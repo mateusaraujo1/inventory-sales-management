@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # M-Tech Informática — guia do repositório
 
-Sistema de gestão (estoque, vendas, serviços, clientes, financeiro) da loja **M-Tech Informática**. Interface 100% em **português (pt-BR)**, valores em **R$**. Dono único — um usuário admin criado pelo seed.
+Sistema de gestão (estoque, vendas, serviços, clientes, financeiro) da loja **M-Tech Informática**. Interface 100% em **português (pt-BR)**, valores em **R$**. Um usuário admin (o dono), criado pelo seed, e usuários opcionais que só visualizam o estoque.
 
 ## Comandos
 
@@ -30,6 +30,12 @@ npx prisma generate  # regenera o client em src/generated/prisma (roda no postin
 - **Mutations são Server Actions** em `src/actions/*.ts`: recebem objetos planos, validam com Zod, chamam `requireUser()` no início e retornam `ActionResult` (`{ ok: true } | { ok: false, error }` — helpers `actionOk`/`actionError` em `src/lib/action-result.ts`; erros de negócio em pt-BR para toast). Nunca lançam exceção para erro de negócio; `revalidatePath` após cada mutation.
 - **Auth.js v5** em `src/lib/auth.ts` (Credentials + bcryptjs + JWT). Handler em `src/app/api/auth/[...nextauth]/route.ts`.
 - **Dinheiro**: `Decimal(10,2)` no banco. Converta com `Number(...)` na fronteira servidor→cliente (Decimal não serializa para client components). Formatação via `formatBRL`/`formatDate` de `src/lib/format.ts`.
+
+### Perfis de acesso (`User.role`)
+
+- `requireUser()` exige `ADMIN` e é o padrão em **toda** página e server action; quem não é admin vai para `/estoque`.
+- `ESTOQUE_LEITURA` só visualiza `/estoque` e `/estoque/[id]`. Essas páginas e o layout usam `requireStockViewer()` e escondem as ações com `canEdit`. **Nunca** use `requireStockViewer()` em server action.
+- O perfil é lido do banco a cada requisição (`getCurrentUser`), não do JWT. Criar usuário ou redefinir a senha: `npx tsx prisma/create-stock-user.ts <email> "<nome>"`.
 
 ### Regras de negócio críticas (invariantes de estoque)
 

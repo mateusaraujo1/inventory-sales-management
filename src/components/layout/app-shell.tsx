@@ -35,12 +35,21 @@ const navItems = [
   { href: "/categorias", label: "Categorias", icon: Tags },
 ];
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+type NavProps = {
+  /** Usuário que só visualiza o estoque. */
+  stockOnly: boolean;
+  onNavigate?: () => void;
+};
+
+function NavLinks({ stockOnly, onNavigate }: NavProps) {
   const pathname = usePathname();
+  const items = stockOnly
+    ? navItems.filter((item) => item.href === "/estoque")
+    : navItems;
 
   return (
     <nav className="flex flex-col gap-1 px-3">
-      {navItems.map((item) => {
+      {items.map((item) => {
         const active =
           item.href === "/"
             ? pathname === "/"
@@ -66,7 +75,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({ stockOnly, onNavigate }: NavProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-6 py-5">
@@ -85,7 +94,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </p>
         </div>
       </div>
-      <NavLinks onNavigate={onNavigate} />
+      <NavLinks stockOnly={stockOnly} onNavigate={onNavigate} />
       <div className="mt-auto flex items-center gap-1 px-3 pb-4">
         <form action={logoutAction} className="flex-1">
           <Button
@@ -105,9 +114,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell({
   userName,
+  stockOnly,
   children,
 }: {
   userName: string;
+  stockOnly: boolean;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -116,7 +127,7 @@ export function AppShell({
     <div className="flex min-h-screen w-full">
       <aside className="hidden w-60 shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block">
         <div className="sticky top-0 h-screen">
-          <SidebarContent />
+          <SidebarContent stockOnly={stockOnly} />
         </div>
       </aside>
 
@@ -128,7 +139,10 @@ export function AppShell({
             </SheetTrigger>
             <SheetContent side="left" className="w-64 p-0">
               <SheetTitle className="sr-only">Menu</SheetTitle>
-              <SidebarContent onNavigate={() => setOpen(false)} />
+              <SidebarContent
+                stockOnly={stockOnly}
+                onNavigate={() => setOpen(false)}
+              />
             </SheetContent>
           </Sheet>
           <Image

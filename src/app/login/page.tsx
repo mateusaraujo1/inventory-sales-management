@@ -1,13 +1,12 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Entrar" };
 
 export default async function LoginPage() {
-  const session = await auth();
-  if (session?.user) redirect("/");
+  if (await getCurrentUser()) redirect("/");
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">

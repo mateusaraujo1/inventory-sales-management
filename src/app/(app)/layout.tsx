@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStockViewer } from "@/lib/auth";
 import { AppShell } from "@/components/layout/app-shell";
 
 export default async function AppLayout({
@@ -6,7 +6,11 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await requireUser();
+  const user = await requireStockViewer();
 
-  return <AppShell userName={user.name ?? "M-Tech"}>{children}</AppShell>;
+  return (
+    <AppShell userName={user.name} stockOnly={user.role !== "ADMIN"}>
+      {children}
+    </AppShell>
+  );
 }
