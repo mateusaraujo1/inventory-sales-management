@@ -16,6 +16,7 @@ import {
   todayInBrazil,
 } from "@/lib/format";
 import { getPlansSummary } from "@/lib/installments-data";
+import { REVENUE_SERVICE_STATUSES, formatServiceNumber } from "@/lib/services";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import {
@@ -60,7 +61,7 @@ export default async function DashboardPage() {
       _count: true,
     }),
     prisma.service.findMany({
-      where: { date: { gte: monthStart }, status: { not: "ORCAMENTO" } },
+      where: { date: { gte: monthStart }, status: { in: REVENUE_SERVICE_STATUSES } },
       select: { price: true, cost: true },
     }),
     prisma.sale.findMany({
@@ -68,7 +69,7 @@ export default async function DashboardPage() {
       select: { date: true, profit: true },
     }),
     prisma.service.findMany({
-      where: { date: { gte: chartStart }, status: { not: "ORCAMENTO" } },
+      where: { date: { gte: chartStart }, status: { in: REVENUE_SERVICE_STATUSES } },
       select: { date: true, price: true, cost: true },
     }),
     prisma.product.findMany({
@@ -160,7 +161,7 @@ export default async function DashboardPage() {
       type: "servico" as const,
       date: service.date,
       createdAt: service.createdAt,
-      title: service.title,
+      title: `${formatServiceNumber(service.number)} · ${service.title}`,
       subtitle: service.customer?.name ?? service.equipment ?? undefined,
       value: Number(service.price),
     })),

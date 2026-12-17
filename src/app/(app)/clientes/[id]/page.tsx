@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { formatBRL, formatDate } from "@/lib/format";
 import { sumMoney } from "@/lib/installments";
 import { getPlans } from "@/lib/installments-data";
+import { countsAsRevenue, formatServiceNumber } from "@/lib/services";
 import { PageHeader } from "@/components/shared/page-header";
 import { PlanDialog } from "@/components/parcelas/plan-dialog";
 import { PlanRow } from "@/components/parcelas/plan-row";
@@ -58,7 +59,9 @@ export default async function ClienteDetalhePage({
 
   const totalSpent =
     customer.sales.reduce((sum, sale) => sum + Number(sale.total), 0) +
-    customer.services.reduce((sum, service) => sum + Number(service.price), 0);
+    customer.services
+      .filter((service) => countsAsRevenue(service.status))
+      .reduce((sum, service) => sum + Number(service.price), 0);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -217,7 +220,12 @@ export default async function ClienteDetalhePage({
                 <TableRow key={service.id}>
                   <TableCell>{formatDate(service.date)}</TableCell>
                   <TableCell>
-                    <p className="font-medium">{service.title}</p>
+                    <Link
+                      href={`/servicos/${service.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {formatServiceNumber(service.number)} · {service.title}
+                    </Link>
                     {service.equipment && (
                       <p className="text-xs text-muted-foreground">
                         {service.equipment}

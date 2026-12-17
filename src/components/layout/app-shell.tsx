@@ -29,7 +29,7 @@ const navItems = [
   { href: "/vendas", label: "Vendas", icon: ShoppingCart },
   { href: "/parcelas", label: "A receber", icon: HandCoins },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
-  { href: "/servicos", label: "Serviços", icon: Wrench },
+  { href: "/servicos", label: "Ordens de Serviço", icon: Wrench },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/categorias", label: "Categorias", icon: Tags },
@@ -125,14 +125,14 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen w-full">
-      <aside className="hidden w-60 shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block">
+      <aside className="hidden w-60 shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block print:hidden">
         <div className="sticky top-0 h-screen">
           <SidebarContent stockOnly={stockOnly} />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-3 border-b bg-background px-4 md:hidden">
+        <header className="flex h-14 items-center gap-3 border-b bg-background px-4 md:hidden print:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger render={<Button variant="ghost" size="icon" />}>
               <Menu className="h-5 w-5" />
@@ -162,7 +162,7 @@ export function AppShell({
           <ThemeToggle />
         </header>
 
-        <main className="flex-1 bg-muted/30 p-4 md:p-6">{children}</main>
+        <main className="flex-1 bg-muted/30 p-4 md:p-6 print:bg-white print:p-0">{children}</main>
       </div>
     </div>
   );

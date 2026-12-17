@@ -44,7 +44,7 @@ npx prisma generate  # regenera o client em src/generated/prisma (roda no postin
   - Venda (`createSale`): valida estoque, grava snapshot do custo em `SaleItem.unitCost`, decrementa quantity; lucro = total − custo (desconto reduz lucro).
   - Excluir venda/compra reverte o estoque (compra só se não ficar negativo).
 - Produto com vendas não pode ser excluído (soft-delete via `active`); categoria em uso não pode ser excluída.
-- Serviços com status `ORCAMENTO` ficam fora de receita/lucro nos agregados.
+- Só serviços `CONCLUIDO`/`ENTREGUE` entram em receita/lucro nos agregados: use `REVENUE_SERVICE_STATUSES` (`src/lib/services.ts`), sempre pelo mês da **entrada** (`Service.date`).
 
 ### Financeiro (`/financeiro`) — integração estoque é DERIVADA, não sincronizada
 
@@ -59,6 +59,14 @@ npx prisma generate  # regenera o client em src/generated/prisma (roda no postin
 - A coluna "Feito" mostra só os últimos 30 dias (`?feitas=todas` mostra tudo).
 - "Hoje" no servidor vem de `todayInBrazil()` — a Vercel roda em UTC.
 - Arrastar usa `@dnd-kit`. Dialogs ficam no `TaskBoard`, não no card: eventos de portais borbulham no React e iniciariam um arraste.
+
+### Ordens de Serviço (`/servicos`)
+
+- A OS é o modelo `Service` (não há modelo separado). Rótulos, regras de status, atraso e filtros ficam em `src/lib/services.ts`.
+- `number` é autoincrement: nunca grave nem renumere. Exiba com `formatServiceNumber` (`OS #0001`).
+- `closedAt` é mantido pelas actions (preenche ao entrar em `CONCLUIDO`/`ENTREGUE`, limpa ao sair). Serviços anteriores às OS têm `closedAt` nulo.
+- O comprovante impresso (`ServiceReceipt`) vai para o cliente: **nunca** inclua custo ou lucro.
+- Banco anterior às OS: rode `prisma/prepare-service-orders.sql` **antes** do `db:push` (numera por `createdAt`).
 
 ### Carnês (`/parcelas`, "A receber") — tudo DERIVADO dos pagamentos
 
