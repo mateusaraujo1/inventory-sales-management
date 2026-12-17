@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Combobox } from "@/components/ui/combobox";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  CustomerSelect,
+  type CustomerOption,
+} from "@/components/clientes/customer-select";
 import { createService, updateService } from "@/actions/services";
 import { SERVICE_STATUS_LABELS } from "@/components/servicos/service-status-badge";
 import { formatBRL, todayInputValue } from "@/lib/format";
@@ -38,15 +41,11 @@ export type ServiceFormData = {
   status: string;
 };
 
-export type ServiceCustomerOption = { id: string; name: string };
-
-const NO_CUSTOMER = "sem-cliente";
-
 export function ServiceDialog({
   customers,
   service,
 }: {
-  customers: ServiceCustomerOption[];
+  customers: CustomerOption[];
   service?: ServiceFormData;
 }) {
   const isEdit = Boolean(service);
@@ -57,7 +56,7 @@ export function ServiceDialog({
     date: todayInputValue(),
     title: "",
     description: "",
-    customerId: NO_CUSTOMER,
+    customerId: "",
     equipment: "",
     price: "",
     cost: "",
@@ -69,7 +68,7 @@ export function ServiceDialog({
           date: service.date,
           title: service.title,
           description: service.description ?? "",
-          customerId: service.customerId ?? NO_CUSTOMER,
+          customerId: service.customerId ?? "",
           equipment: service.equipment ?? "",
           price: String(service.price),
           cost: String(service.cost),
@@ -90,7 +89,7 @@ export function ServiceDialog({
       date: form.date,
       title: form.title,
       description: form.description,
-      customerId: form.customerId === NO_CUSTOMER ? undefined : form.customerId,
+      customerId: form.customerId || undefined,
       equipment: form.equipment,
       price: Number(form.price),
       cost: form.cost === "" ? 0 : Number(form.cost),
@@ -157,15 +156,12 @@ export function ServiceDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="service-customer">Cliente</Label>
-              <Combobox
+              <CustomerSelect
                 id="service-customer"
+                customers={customers}
                 value={form.customerId}
-                onValueChange={(v) => set("customerId", v ?? NO_CUSTOMER)}
-                items={[
-                  { value: NO_CUSTOMER, label: "Sem cliente" },
-                  ...customers.map((c) => ({ value: c.id, label: c.name })),
-                ]}
-                searchPlaceholder="Pesquisar cliente..."
+                onValueChange={(v) => set("customerId", v)}
+                optional
               />
             </div>
             <div className="space-y-2">

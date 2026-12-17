@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createCustomer, updateCustomer } from "@/actions/customers";
+import type { ActionResult } from "@/lib/action-result";
 
 export type CustomerFormData = {
   id?: string;
@@ -24,8 +25,21 @@ export type CustomerFormData = {
   notes?: string | null;
 };
 
-export function CustomerDialog({ customer }: { customer?: CustomerFormData }) {
-  const [open, setOpen] = useState(false);
+/** Com `open`, é controlado por quem usa e não mostra o botão. */
+export function CustomerDialog({
+  customer,
+  open: controlledOpen,
+  onOpenChange,
+  onCreated,
+}: {
+  customer?: CustomerFormData;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onCreated?: (customer: { id: string; name: string }) => void;
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const [form, setForm] = useState({
     name: customer?.name ?? "",
     phone: customer?.phone ?? "",
@@ -41,12 +55,17 @@ export function CustomerDialog({ customer }: { customer?: CustomerFormData }) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Dentro de outro <form>, o submit borbulharia pelo portal e o enviaria
+    e.stopPropagation();
     startTransition(async () => {
-      const result = isEdit
+      const result: ActionResult & { id?: string } = isEdit
         ? await updateCustomer({ id: customer!.id!, ...form })
         : await createCustomer(form);
       if (result.ok) {
         toast.success(isEdit ? "Cliente atualizado." : "Cliente cadastrado.");
+        if (result.id) {
+          onCreated?.({ id: result.id, name: form.name.trim() });
+        }
         setOpen(false);
         if (!isEdit) setForm({ name: "", phone: "", email: "", notes: "" });
       } else {
@@ -57,7 +76,7 @@ export function CustomerDialog({ customer }: { customer?: CustomerFormData }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {isEdit ? (
+      {controlledOpen !== undefined ? null : isEdit ? (
         <DialogTrigger
           render={<Button variant="ghost" size="icon" aria-label="Editar" />}
         >

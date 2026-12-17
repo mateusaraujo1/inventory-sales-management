@@ -1,10 +1,10 @@
 import Link from "next/link";
 import {
+  HandCoins,
   ListTodo,
   Package,
   ShoppingCart,
   TrendingUp,
-  TriangleAlert,
   Wrench,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -15,7 +15,9 @@ import {
   formatMonth,
   todayInBrazil,
 } from "@/lib/format";
+import { getPlansSummary } from "@/lib/installments-data";
 import { PageHeader } from "@/components/shared/page-header";
+import { StatCard } from "@/components/shared/stat-card";
 import {
   ProfitChart,
   type MonthlyProfitPoint,
@@ -49,6 +51,7 @@ export default async function DashboardPage() {
     recentSales,
     recentServices,
     dueTasks,
+    plansSummary,
   ] = await Promise.all([
     prisma.product.findMany({ where: { active: true } }),
     prisma.sale.aggregate({
@@ -93,6 +96,7 @@ export default async function DashboardPage() {
       where: { status: { not: "FEITO" }, dueDate: { lte: today } },
       select: { dueDate: true },
     }),
+    getPlansSummary(),
   ]);
 
   const tasksOverdue = dueTasks.filter((t) => t.dueDate! < today).length;
@@ -191,8 +195,9 @@ export default async function DashboardPage() {
         </Link>
       )}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
+      {/* 5 cards: 1 + 2 + 2 no tablet, 3 + 2 no desktop */}
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        <Card className="sm:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm text-muted-foreground">
               Valor em estoque (custo)
@@ -206,7 +211,7 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="xl:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm text-muted-foreground">
               Lucro no mês
@@ -223,7 +228,7 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="xl:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm text-muted-foreground">
               Receita no mês
@@ -239,28 +244,31 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm text-muted-foreground">
-              Estoque baixo
-            </CardTitle>
-            <TriangleAlert className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p
-              className={
-                lowStock.length > 0
-                  ? "text-2xl font-bold text-amber-600"
-                  : "text-2xl font-bold"
-              }
-            >
-              {lowStock.length}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              produto(s) no nível mínimo
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/parcelas" className="rounded-xl xl:col-span-3">
+          <StatCard
+            title="A receber"
+            value={formatBRL(plansSummary.receivable)}
+            hint={
+              plansSummary.overdue > 0 ? (
+                <span className="text-destructive">
+                  Atrasado: {formatBRL(plansSummary.overdue)}
+                </span>
+              ) : (
+                `${plansSummary.openCount} carnê(s) em aberto`
+              )
+            }
+            icon={<HandCoins className="h-4 w-4 text-muted-foreground" />}
+          />
+        </Link>
+        <div className="xl:col-span-3">
+          <StatCard
+            title="Lucro de carnês quitados no mês"
+            value={formatBRL(plansSummary.monthProfit)}
+            hint="Não incluso no lucro de vendas e serviços"
+            className="text-emerald-600"
+            icon={<TrendingUp className="h-4 w-4 text-muted-foreground" />}
+          />
+        </div>
       </div>
 
       <div className="mb-6 grid gap-4 lg:grid-cols-3">

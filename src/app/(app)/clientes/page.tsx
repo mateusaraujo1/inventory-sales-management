@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { formatBRL } from "@/lib/format";
+import { sumMoney } from "@/lib/installments";
+import { getPlans } from "@/lib/installments-data";
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete-button";
 import { CustomerDialog } from "@/components/clientes/customer-dialog";
@@ -22,12 +25,19 @@ export const dynamic = "force-dynamic";
 export default async function ClientesPage() {
   await requireUser();
 
-  const customers = await prisma.customer.findMany({
-    orderBy: { name: "asc" },
-    include: {
-      _count: { select: { sales: true, services: true } },
-    },
-  });
+  const [customers, plans] = await Promise.all([
+    prisma.customer.findMany({
+      orderBy: { name: "asc" },
+      include: {
+        _count: { select: { sales: true, services: true } },
+      },
+    }),
+    getPlans(),
+  ]);
+  const owed = new Map<string, number>();
+  for (const { customerId, balance } of plans) {
+    owed.set(customerId, sumMoney([owed.get(customerId) ?? 0, balance]));
+  }
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -46,6 +56,7 @@ export default async function ClientesPage() {
                 <TableHead>Nome</TableHead>
                 <TableHead>Telefone</TableHead>
                 <TableHead>Histórico</TableHead>
+                <TableHead className="text-right">A receber</TableHead>
                 <TableHead className="w-24 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -53,7 +64,7 @@ export default async function ClientesPage() {
               {customers.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={4}
+                    colSpan={5}
                     className="py-8 text-center text-muted-foreground"
                   >
                     Nenhum cliente cadastrado.
@@ -82,6 +93,11 @@ export default async function ClientesPage() {
                         {customer._count.services} serviço(s)
                       </Badge>
                     </div>
+                  </TableCell>
+                  <TableCell className="text-right font-medium">
+                    {owed.get(customer.id)
+                      ? formatBRL(owed.get(customer.id)!)
+                      : "—"}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end">

@@ -4,7 +4,11 @@ import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { formatBRL, formatDate } from "@/lib/format";
+import { sumMoney } from "@/lib/installments";
+import { getPlans } from "@/lib/installments-data";
 import { PageHeader } from "@/components/shared/page-header";
+import { PlanDialog } from "@/components/parcelas/plan-dialog";
+import { PlanRow } from "@/components/parcelas/plan-row";
 import { ServiceStatusBadge } from "@/components/servicos/service-status-badge";
 import {
   Table,
@@ -33,16 +37,23 @@ export default async function ClienteDetalhePage({
   await requireUser();
   const { id } = await params;
 
-  const customer = await prisma.customer.findUnique({
-    where: { id },
-    include: {
-      sales: {
-        orderBy: { date: "desc" },
-        include: { items: { include: { product: true } } },
+  const [customer, plans, customerOptions] = await Promise.all([
+    prisma.customer.findUnique({
+      where: { id },
+      include: {
+        sales: {
+          orderBy: { date: "desc" },
+          include: { items: { include: { product: true } } },
+        },
+        services: { orderBy: { date: "desc" } },
       },
-      services: { orderBy: { date: "desc" } },
-    },
-  });
+    }),
+    getPlans({ customerId: id }),
+    prisma.customer.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+  ]);
   if (!customer) notFound();
 
   const totalSpent =
@@ -112,6 +123,28 @@ export default async function ClienteDetalhePage({
           </CardContent>
         </Card>
       )}
+
+      <Card className="mb-6 gap-0 pb-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
+          <div>
+            <CardTitle className="text-base">Carnês</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Saldo devido: {formatBRL(sumMoney(plans.map((p) => p.balance)))}
+            </p>
+          </div>
+          <PlanDialog customers={customerOptions} defaultCustomerId={id} />
+        </CardHeader>
+        <CardContent className="divide-y p-0">
+          {plans.length === 0 && (
+            <p className="py-6 text-center text-muted-foreground">
+              Nenhum carnê registrado.
+            </p>
+          )}
+          {plans.map((plan) => (
+            <PlanRow key={plan.id} plan={plan} customers={customerOptions} />
+          ))}
+        </CardContent>
+      </Card>
 
       <Card className="mb-6">
         <CardHeader>

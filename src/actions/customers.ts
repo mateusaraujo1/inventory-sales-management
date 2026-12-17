@@ -62,13 +62,20 @@ export async function updateCustomer(input: {
 export async function deleteCustomer(id: string): Promise<ActionResult> {
   await requireUser();
 
-  const [saleCount, serviceCount] = await Promise.all([
+  const [saleCount, serviceCount, planCount] = await Promise.all([
     prisma.sale.count({ where: { customerId: id } }),
     prisma.service.count({ where: { customerId: id } }),
+    prisma.installmentPlan.count({ where: { customerId: id } }),
   ]);
   if (saleCount > 0 || serviceCount > 0) {
     return actionError(
       "Este cliente tem vendas ou serviços registrados e não pode ser excluído.",
+    );
+  }
+
+  if (planCount > 0) {
+    return actionError(
+      `Este cliente tem ${planCount} carnê(s) e não pode ser excluído.`,
     );
   }
 

@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Tags } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { formatMonth } from "@/lib/format";
+import { formatBRL, formatMonth } from "@/lib/format";
+import { getPlansSummary } from "@/lib/installments-data";
 import { PageHeader } from "@/components/shared/page-header";
+import { StatCard } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
 import { ExpenseDialog } from "@/components/financeiro/expense-dialog";
 import { FinanceView } from "@/components/financeiro/finance-view";
@@ -20,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default async function FinanceiroPage() {
   await requireUser();
 
-  const [expenses, categories, stockProducts] = await Promise.all([
+  const [expenses, categories, stockProducts, plansSummary] = await Promise.all([
     prisma.expense.findMany({
       include: { category: true },
       orderBy: { date: "desc" },
@@ -33,6 +35,7 @@ export default async function FinanceiroPage() {
       include: { category: true },
       orderBy: { name: "asc" },
     }),
+    getPlansSummary(),
   ]);
 
   const entries: FinanceEntry[] = [
@@ -89,6 +92,21 @@ export default async function FinanceiroPage() {
         </Button>
         <ExpenseDialog categories={formCategories} />
       </PageHeader>
+
+      <div className="mb-4 grid gap-4 sm:grid-cols-2">
+        <Link href="/parcelas" className="rounded-xl">
+          <StatCard
+            title="A receber (carnês)"
+            value={formatBRL(plansSummary.receivable)}
+            hint={`Atrasado: ${formatBRL(plansSummary.overdue)}`}
+          />
+        </Link>
+        <StatCard
+          title="Lucro de carnês quitados no mês"
+          value={formatBRL(plansSummary.monthProfit)}
+          className="text-emerald-600"
+        />
+      </div>
 
       <FinanceView
         entries={entries}

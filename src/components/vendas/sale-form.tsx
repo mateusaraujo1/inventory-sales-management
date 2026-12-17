@@ -15,6 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Combobox } from "@/components/ui/combobox";
 import { Separator } from "@/components/ui/separator";
+import {
+  CustomerSelect,
+  type CustomerOption,
+} from "@/components/clientes/customer-select";
 import { createSale } from "@/actions/sales";
 import { formatBRL, todayInputValue } from "@/lib/format";
 
@@ -26,8 +30,6 @@ export type SaleProductOption = {
   salePrice: number | null;
 };
 
-export type SaleCustomerOption = { id: string; name: string };
-
 type ItemRow = {
   key: number;
   productId: string;
@@ -35,7 +37,6 @@ type ItemRow = {
   unitPrice: string;
 };
 
-const NO_CUSTOMER = "sem-cliente";
 let nextKey = 1;
 
 export function SaleForm({
@@ -43,12 +44,12 @@ export function SaleForm({
   customers,
 }: {
   products: SaleProductOption[];
-  customers: SaleCustomerOption[];
+  customers: CustomerOption[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [date, setDate] = useState(todayInputValue());
-  const [customerId, setCustomerId] = useState(NO_CUSTOMER);
+  const [customerId, setCustomerId] = useState("");
   const [discount, setDiscount] = useState("");
   const [note, setNote] = useState("");
   const [items, setItems] = useState<ItemRow[]>([
@@ -109,7 +110,7 @@ export function SaleForm({
     startTransition(async () => {
       const result = await createSale({
         date,
-        customerId: customerId === NO_CUSTOMER ? undefined : customerId,
+        customerId: customerId || undefined,
         discount: discountValue,
         note,
         items: items.map((item) => ({
@@ -147,15 +148,12 @@ export function SaleForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="sale-customer">Cliente</Label>
-            <Combobox
+            <CustomerSelect
               id="sale-customer"
+              customers={customers}
               value={customerId}
-              onValueChange={(v) => setCustomerId(v ?? NO_CUSTOMER)}
-              items={[
-                { value: NO_CUSTOMER, label: "Sem cliente" },
-                ...customers.map((c) => ({ value: c.id, label: c.name })),
-              ]}
-              searchPlaceholder="Pesquisar cliente..."
+              onValueChange={setCustomerId}
+              optional
             />
           </div>
           <div className="space-y-2">

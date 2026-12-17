@@ -54,6 +54,14 @@ npx prisma generate  # regenera o client em src/generated/prisma (roda no postin
 - "Hoje" no servidor vem de `todayInBrazil()` — a Vercel roda em UTC.
 - Arrastar usa `@dnd-kit`. Dialogs ficam no `TaskBoard`, não no card: eventos de portais borbulham no React e iniciariam um arraste.
 
+### Carnês (`/parcelas`, "A receber") — tudo DERIVADO dos pagamentos
+
+- `InstallmentPlan` é `PARCELADO` (com `Installment`) ou `SALDO_LIVRE` (só saldo, sem vencimento, nunca atrasa). A fonte da verdade é `InstallmentPayment`: saldo, status das parcelas (FIFO), quitação e lucro são calculados em `derivePlan` (`src/lib/installments.ts`, função pura). **Nunca** grave status de parcela.
+- Leia sempre por `getPlans`/`getPlansSummary` (`src/lib/installments-data.ts`). Somas em centavos (`toCents`/`sumMoney`).
+- Pagamento aceita qualquer valor > 0, inclusive acima do saldo (só avisa).
+- Lucro (`totalAmount − costAmount`) é previsto até quitar e realizado na data do pagamento que quitou; `trackProfit = false` fica fora de qualquer cálculo. **Não** some com `Sale.profit` nem mexa em estoque.
+- Carga em lote: `npx tsx prisma/seed-installments.ts <arquivo.json> [--apply]`, idempotente. O JSON fica **fora do repositório** (é público e os dados são de clientes).
+
 ## UI — shadcn com Base UI (não Radix!)
 
 Os componentes de `src/components/ui/` usam **@base-ui**. Diferenças que causam erro de build/bug se ignoradas:
@@ -61,6 +69,7 @@ Os componentes de `src/components/ui/` usam **@base-ui**. Diferenças que causam
 - **Não existe `asChild`**. Use `render`: `<Button render={<Link href="..." />}>texto</Button>`, `<DialogTrigger render={<Button />}>texto</DialogTrigger>`.
 - **`Select` precisa da prop `items`** (`[{ value, label }]`) para exibir o rótulo do item selecionado — sem ela o trigger mostra o valor bruto.
 - `onValueChange` do Select entrega `string | null`.
+- Campo de cliente em formulário: use `CustomerSelect` (`src/components/clientes/customer-select.tsx`), que já traz a busca e o "+" para cadastrar sem sair do formulário.
 
 Padrão de CRUD: página server component busca dados com Prisma → tabela shadcn → dialogs client components (`*-dialog.tsx` em `src/components/<domínio>/`) que chamam a server action e mostram `toast` (sonner).
 

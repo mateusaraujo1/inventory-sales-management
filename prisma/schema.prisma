@@ -78,6 +78,7 @@ model Customer {
   createdAt DateTime  @default(now())
   sales     Sale[]
   services  Service[]
+  plans     InstallmentPlan[]
 }
 
 model Sale {
@@ -153,4 +154,51 @@ model Task {
   updatedAt   DateTime     @updatedAt
 
   @@index([status, position])
+}
+
+enum InstallmentPlanType {
+  PARCELADO // parcelas mensais com vencimento
+  SALDO_LIVRE // só um saldo devedor, sem parcelas nem vencimento
+}
+
+// Carnê. Status, saldo e lucro são derivados dos pagamentos (src/lib/installments.ts).
+model InstallmentPlan {
+  id           String               @id @default(cuid())
+  type         InstallmentPlanType  @default(PARCELADO)
+  customerId   String
+  customer     Customer             @relation(fields: [customerId], references: [id])
+  description  String
+  totalAmount  Decimal              @db.Decimal(10, 2) // PARCELADO: soma das parcelas
+  trackProfit  Boolean              @default(true)
+  costAmount   Decimal?             @db.Decimal(10, 2) // obrigatório se trackProfit
+  note         String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  installments Installment[]
+  payments     InstallmentPayment[]
+
+  @@index([customerId])
+}
+
+model Installment {
+  id      String          @id @default(cuid())
+  planId  String
+  plan    InstallmentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  number  Int
+  amount  Decimal         @db.Decimal(10, 2)
+  dueDate DateTime
+
+  @@unique([planId, number])
+}
+
+model InstallmentPayment {
+  id        String          @id @default(cuid())
+  planId    String
+  plan      InstallmentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  amount    Decimal         @db.Decimal(10, 2)
+  paidAt    DateTime
+  note      String?
+  createdAt DateTime        @default(now())
+
+  @@index([planId])
 }

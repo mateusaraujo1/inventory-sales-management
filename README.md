@@ -62,5 +62,6 @@ Login: o e-mail/senha definidos em `ADMIN_EMAIL` / `ADMIN_PASSWORD` no `.env` (o
 - **Custo médio ponderado**: cada nova entrada de compra recalcula o custo unitário do produto: `(qtd_atual × custo_atual + qtd_nova × custo_novo) / qtd_total`. Se o estoque estava zerado, assume o custo da nova compra.
 - **Venda**: valida o estoque de cada item, grava um snapshot do custo no momento (`SaleItem.unitCost`) e baixa o estoque em transação. Lucro = total (com desconto) − custo dos itens.
 - **Estorno**: excluir uma venda devolve as quantidades ao estoque.
+- **Carnês (A receber)**: parcelados ou de saldo livre. O cliente paga qualquer valor em qualquer data; os pagamentos abatem as parcelas em ordem e o lucro (opcional) é realizado na quitação.
 - **Serviços**: lucro = valor cobrado − custo com materiais. Serviços com status "Orçamento" não contam na receita/lucro.
 - **Produtos com vendas** não podem ser excluídos — apenas desativados (preserva o histórico).

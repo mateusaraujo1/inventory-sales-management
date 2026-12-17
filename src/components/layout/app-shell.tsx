@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  HandCoins,
   LayoutDashboard,
   ListTodo,
   Package,
@@ -26,6 +27,7 @@ const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/estoque", label: "Estoque", icon: Package },
   { href: "/vendas", label: "Vendas", icon: ShoppingCart },
+  { href: "/parcelas", label: "A receber", icon: HandCoins },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/servicos", label: "Serviços", icon: Wrench },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
